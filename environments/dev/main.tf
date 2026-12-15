@@ -19,6 +19,7 @@ module "hub" {
   location            = azurerm_resource_group.main.location
   address_space       = ["10.10.0.0/16"]
   subnet_prefix       = "10.10.1.0/24"
+  allowed_sources     = ["10.11.0.0/16", "10.12.0.0/16"]
   tags                = local.tags
 }
 
@@ -29,6 +30,7 @@ module "spoke_app" {
   location            = azurerm_resource_group.main.location
   address_space       = ["10.11.0.0/16"]
   subnet_prefix       = "10.11.1.0/24"
+  allowed_sources     = ["10.10.0.0/16"]
   tags                = local.tags
 }
 
@@ -39,6 +41,7 @@ module "spoke_data" {
   location            = azurerm_resource_group.main.location
   address_space       = ["10.12.0.0/16"]
   subnet_prefix       = "10.12.1.0/24"
+  allowed_sources     = ["10.10.0.0/16"]
   tags                = local.tags
 }
 
@@ -66,3 +69,4 @@ resource "azurerm_virtual_network_peering" "spoke_to_hub" {
   remote_virtual_network_id = module.hub.vnet_id
   allow_forwarded_traffic   = true
 }
+

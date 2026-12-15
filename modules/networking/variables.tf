@@ -4,3 +4,4 @@ variable "location" { type = string }
 variable "address_space" { type = list(string) }
 variable "subnet_prefix" { type = string }
 variable "tags" { type = map(string) }
+variable "allowed_sources" { type = list(string) }
