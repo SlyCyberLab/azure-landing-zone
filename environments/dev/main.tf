@@ -41,3 +41,28 @@ module "spoke_data" {
   subnet_prefix       = "10.12.1.0/24"
   tags                = local.tags
 }
+
+locals {
+  spokes = {
+    app  = module.spoke_app
+    data = module.spoke_data
+  }
+}
+
+resource "azurerm_virtual_network_peering" "hub_to_spoke" {
+  for_each                  = local.spokes
+  name                      = "peer-hub-to-${each.key}"
+  resource_group_name       = azurerm_resource_group.main.name
+  virtual_network_name      = module.hub.vnet_name
+  remote_virtual_network_id = each.value.vnet_id
+  allow_forwarded_traffic   = true
+}
+
+resource "azurerm_virtual_network_peering" "spoke_to_hub" {
+  for_each                  = local.spokes
+  name                      = "peer-${each.key}-to-hub"
+  resource_group_name       = azurerm_resource_group.main.name
+  virtual_network_name      = each.value.vnet_name
+  remote_virtual_network_id = module.hub.vnet_id
+  allow_forwarded_traffic   = true
+}
