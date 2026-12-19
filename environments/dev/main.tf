@@ -92,3 +92,15 @@ module "storage" {
   tags                = local.tags
 }
 
+
+variable "alert_email" { type = string }
+
+module "monitoring" {
+  source              = "../../modules/monitoring"
+  name                = "landingzone-dev"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  tags                = local.tags
+  alert_email         = var.alert_email
+  monthly_budget      = 20
+}
