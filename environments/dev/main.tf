@@ -70,3 +70,10 @@ resource "azurerm_virtual_network_peering" "spoke_to_hub" {
   allow_forwarded_traffic   = true
 }
 
+
+module "policy" {
+  source            = "../../modules/policy"
+  resource_group_id = azurerm_resource_group.main.id
+  required_tag      = "project"
+  allowed_locations = ["eastus"]
+}
