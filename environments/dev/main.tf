@@ -79,9 +79,16 @@ module "policy" {
 }
 
 module "storage" {
-  source              = "../../modules/storage"
-  name                = "slylzdevdata01"
+  source                  = "../../modules/storage"
+  name                    = "slylzdevdata01"
+  enable_private_endpoint = false
+  subnet_id               = module.spoke_data.subnet_id
+  linked_vnet_ids = {
+    data = module.spoke_data.vnet_id
+    app  = module.spoke_app.vnet_id
+  }
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
   tags                = local.tags
 }
+
