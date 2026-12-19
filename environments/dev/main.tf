@@ -77,3 +77,11 @@ module "policy" {
   required_tag      = "project"
   allowed_locations = ["eastus"]
 }
+
+module "storage" {
+  source              = "../../modules/storage"
+  name                = "slylzdevdata01"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  tags                = local.tags
+}
