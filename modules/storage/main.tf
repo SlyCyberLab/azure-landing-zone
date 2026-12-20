@@ -13,6 +13,7 @@ resource "azurerm_storage_account" "this" {
 
   network_rules {
     default_action = "Deny"
+    bypass         = ["AzureServices"]
   }
 
   tags = var.tags
