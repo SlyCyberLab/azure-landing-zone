@@ -104,3 +104,32 @@ module "monitoring" {
   alert_email         = var.alert_email
   monthly_budget      = 20
 }
+
+resource "azurerm_monitor_diagnostic_setting" "storage_blob" {
+  name                       = "diag-storage-blob"
+  target_resource_id         = "${module.storage.id}/blobServices/default"
+  log_analytics_workspace_id = module.monitoring.workspace_id
+
+  enabled_log { category = "StorageRead" }
+  enabled_log { category = "StorageWrite" }
+  enabled_log { category = "StorageDelete" }
+}
+
+variable "ssh_public_key" { type = string }
+
+module "compute" {
+  source              = "../../modules/compute"
+  name                = "app01"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  subnet_id           = module.spoke_app.subnet_id
+  ssh_public_key      = var.ssh_public_key
+  tags                = local.tags
+}
+
+resource "azurerm_role_assignment" "vm_blob_reader" {
+  scope                = module.storage.id
+  role_definition_name = "Storage Blob Data Reader"
+  principal_id         = module.compute.principal_id
+  principal_type       = "ServicePrincipal"
+}
