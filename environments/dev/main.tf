@@ -81,8 +81,8 @@ module "policy" {
 module "storage" {
   source                  = "../../modules/storage"
   name                    = "slylzdevdata01"
-  enable_private_endpoint = false
-  subnet_id               = module.spoke_data.subnet_id
+  enable_private_endpoint = true
+  subnet_id               = module.hub.subnet_id
   linked_vnet_ids = {
     data = module.spoke_data.vnet_id
     app  = module.spoke_app.vnet_id
@@ -133,3 +133,11 @@ resource "azurerm_role_assignment" "vm_blob_reader" {
   principal_id         = module.compute.principal_id
   principal_type       = "ServicePrincipal"
 }
+
+
+resource "azurerm_storage_container" "data" {
+  name                  = "data"
+  storage_account_id    = module.storage.id
+  container_access_type = "private"
+}
+
