@@ -86,5 +86,5 @@ jobs:
         run: terraform apply -input=false tfplan
 
       - name: Close state firewall
-        if: always()
+        if: always() && env.RUNNER_IP != ''
         run: az storage account network-rule remove --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$RUNNER_IP"
