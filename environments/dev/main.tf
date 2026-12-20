@@ -141,3 +141,13 @@ resource "azurerm_storage_container" "data" {
   container_access_type = "private"
 }
 
+
+
+module "backup" {
+  source              = "../../modules/backup"
+  name                = "landingzone-dev"
+  resource_group_name = azurerm_resource_group.main.name
+  location            = azurerm_resource_group.main.location
+  vm_id               = module.compute.vm_id
+  tags                = local.tags
+}
