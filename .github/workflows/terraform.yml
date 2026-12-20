@@ -73,7 +73,16 @@ jobs:
           IP=$(curl -s https://api.ipify.org)
           echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
           az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$IP"
-          sleep 45
+          for i in $(seq 1 12); do
+            if az storage blob list --account-name slytfstate01 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
+              echo "state storage reachable"
+              exit 0
+            fi
+            echo "waiting for firewall rule ($i of 12)"
+            sleep 15
+          done
+          echo "state storage still not reachable"
+          exit 1
 
       - name: Terraform init
         run: terraform init -input=false
