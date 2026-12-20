@@ -2,7 +2,6 @@ name: terraform
 
 on:
   pull_request:
-    paths: ["environments/**", "modules/**", ".github/workflows/**"]
   push:
     branches: [main]
     paths: ["environments/**", "modules/**", ".github/workflows/**"]
