@@ -1,8 +1,8 @@
 # Azure Landing Zone
 
-A secure Azure foundation that is built and changed only through code. Terraform defines it, GitHub Actions deploys it, and every change gets a plan, a security scan, and a record. No stored secrets.
+A secure Azure foundation that is built and changed only through code. Terraform defines it, GitHub Actions deploys it, and every change gets a plan, a security scan, and a record. No long-lived credentials.
 
-The point: a new workload lands in a network that is already private, governed, logged, backed up, and cost-limited, with nothing configured by hand. Delete the whole environment and the pipeline brings it back in about 5 minutes (35 resources).
+The point: a new workload lands in a network that is already private, governed, logged, backed up, and cost-monitored, with nothing configured by hand. Delete the whole environment and the pipeline brings it back in about 5 minutes (35 resources).
 
 It grew out of two manual labs, private storage and hub-and-spoke networking, in [azure-labs](https://github.com/SlyCyberLab/azure-labs). This repo makes them repeatable.
 
@@ -15,7 +15,7 @@ It grew out of two manual labs, private storage and hub-and-spoke networking, in
 - Azure Policy guardrails: required tag, allowed region, no public storage
 - Ubuntu VM with no public IP, SSH key only, and a managed identity with a read-only role
 - Log Analytics for storage logs, queried with KQL
-- Azure Backup (daily, 7 days) and a $20 monthly budget with alerts
+- Azure Backup (daily, 7 days) and a $20 monthly budget with alerts (monitored, not enforced)
 - Remote Terraform state with Entra authentication, no keys
 
 ## Proof
@@ -64,6 +64,8 @@ It grew out of two manual labs, private storage and hub-and-spoke networking, in
 
 I ran `terraform destroy` and removed all 35 resources. Then I merged a pull request. The pipeline planned 35 to add and applied them in about 5 minutes. The backup shows Healthy and the workspace is up.
 
+This proves the infrastructure can be reproduced from code. It does not prove data recovery. The new backup vault starts empty, and old recovery points are not kept. The state storage account and the pipeline's Entra app are created by hand once, so they are not part of the 35 resources.
+
 ![Destroy complete](docs/images/12-destroy.png)
 
 ![Plan on the pull request](docs/images/13-rebuild-plan.png)
@@ -80,7 +82,7 @@ I ran `terraform destroy` and removed all 35 resources. Then I merged a pull req
 | Trivy failed the build (AZU-0012, AZU-0010) | No firewall default, no Azure services bypass | `default_action = "Deny"` and `bypass = ["AzureServices"]` |
 | OIDC login failed (AADSTS700213) | GitHub puts owner and repo IDs in the token subject | Recreated both federated credentials with the ID form |
 | State storage returned 403 to the runner | Firewall rule needed time to apply | Retry loop instead of a fixed wait |
-| Account IDs visible in public logs | Stored as variables, which are not masked | Moved to GitHub secrets |
+| Account IDs visible in public logs | Stored as variables, which are not masked. They are identifiers, not credentials | Moved to GitHub secrets so they stay out of public logs |
 | Admin push to main went through | Admin enforcement was off | Turned it on, push rejected with GH006 |
 | Rebuild would have failed on the workspace name | Azure keeps a deleted Log Analytics workspace name for 14 days | `permanently_delete_on_destroy = true` in the provider |
 | Backup vault could not be destroyed cleanly | Protected items and soft delete block the delete | `purge_protected_items_from_vault_on_destroy = true` and stop protection on destroy |
@@ -103,7 +105,7 @@ docs/images/                      screenshots and architecture diagram
 
 ## Run it
 
-Create the state storage account and the Entra app registration (federated credentials for pull requests and `main`) by hand first. Then:
+Two things are created by hand once, and are not part of the 35 resources Terraform manages: the state storage account, and the Entra app registration with its federated credentials (one for pull requests, one for `main`). Then:
 
 ```powershell
 cd environments/dev
@@ -121,7 +123,7 @@ The form never asks for region, subnet, or public IP. The landing zone decides t
 
 - **Infrastructure as Code:** Terraform modules, remote state with Entra authentication
 - **Azure networking:** hub-and-spoke, peering, NSGs, private endpoints, private DNS
-- **Governance and cost control:** Azure Policy, tagging, budget alerts
+- **Governance and cost monitoring:** Azure Policy, tagging, budget alerts
 - **Identity and access:** managed identity, RBAC, least privilege, OIDC federation
 - **Monitoring and recovery:** Log Analytics with KQL, Azure Backup, tested rebuild
 - **CI/CD:** GitHub Actions, Trivy scanning, protected branch
