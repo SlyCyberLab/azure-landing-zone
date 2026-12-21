@@ -1,8 +1,12 @@
 # Azure Landing Zone
 
-A secure Azure foundation built with Terraform and deployed through GitHub Actions. Every change is planned, scanned, and applied by a pipeline that logs in with OIDC. No stored secrets.
+A secure Azure foundation that is built and changed only through code. Terraform defines it, GitHub Actions deploys it, and every change gets a plan, a security scan, and a record. No stored secrets.
 
-Built after counting the skills in 100 cloud job postings: networking, monitoring, Entra ID, backup, IaC, RBAC, CI/CD, and cost control. The hands-on labs behind it are in [azure-labs](https://github.com/SlyCyberLab/azure-labs).
+The point: a new workload lands in a network that is already private, governed, logged, backed up, and cost-limited, with nothing configured by hand. Delete the whole environment and the pipeline brings it back in about 5 minutes (35 resources).
+
+It grew out of two manual labs, private storage and hub-and-spoke networking, in [azure-labs](https://github.com/SlyCyberLab/azure-labs). This repo makes them repeatable.
+
+![Architecture](docs/images/00-architecture.png)
 
 ## What it builds
 
@@ -13,14 +17,6 @@ Built after counting the skills in 100 cloud job postings: networking, monitorin
 - Log Analytics for storage logs, queried with KQL
 - Azure Backup (daily, 7 days) and a $20 monthly budget with alerts
 - Remote Terraform state with Entra authentication, no keys
-
-```mermaid
-flowchart LR
-  A["Pull request"] --> B["Format, Trivy scan, validate"]
-  B --> C["Plan (OIDC login)"]
-  C --> D{"Merge to main"}
-  D --> E["Apply"]
-```
 
 ## Proof
 
@@ -64,6 +60,18 @@ flowchart LR
 
 ![Protected main](docs/images/11-protected.png)
 
+## Destroy and rebuild
+
+I ran `terraform destroy` and removed all 35 resources. Then I merged a pull request. The pipeline planned 35 to add and applied them in about 5 minutes. The backup shows Healthy and the workspace is up.
+
+![Destroy complete](docs/images/12-destroy.png)
+
+![Plan on the pull request](docs/images/13-rebuild-plan.png)
+
+![Apply on merge](docs/images/14-rebuild-apply.png)
+
+![Resource group after the rebuild](docs/images/15-rebuild-verified.png)
+
 ## Problems I hit
 
 | Problem | Cause | Fix |
@@ -74,12 +82,14 @@ flowchart LR
 | State storage returned 403 to the runner | Firewall rule needed time to apply | Retry loop instead of a fixed wait |
 | Account IDs visible in public logs | Stored as variables, which are not masked | Moved to GitHub secrets |
 | Admin push to main went through | Admin enforcement was off | Turned it on, push rejected with GH006 |
+| Rebuild would have failed on the workspace name | Azure keeps a deleted Log Analytics workspace name for 14 days | `permanently_delete_on_destroy = true` in the provider |
+| Backup vault could not be destroyed cleanly | Protected items and soft delete block the delete | `purge_protected_items_from_vault_on_destroy = true` and stop protection on destroy |
 
 ## Known limits
 
 - Pipeline identity has broad roles on the subscription. A read-only identity for plans is the next step.
 - One environment, no required reviewer (solo repo).
-- Backup restore and full destroy and rebuild are not tested yet.
+- Backup restore is not tested. After the rebuild the vault starts empty, so old restore points are gone.
 - Conditional Access and PIM need paid Entra licenses, so they are out of scope.
 
 ## Repository layout
@@ -88,7 +98,7 @@ flowchart LR
 .github/workflows/terraform.yml   pipeline
 environments/dev/                 calls the modules
 modules/                          networking, storage, policy, monitoring, compute, backup
-docs/images/                      screenshots
+docs/images/                      screenshots and architecture diagram
 ```
 
 ## Run it
@@ -101,8 +111,17 @@ terraform init
 terraform plan
 ```
 
-## Next
+## Next: self-service VM requests
 
-Destroy and rebuild from the repo, then migrate a few VMs from my Proxmox homelab into this landing zone.
+Phase two builds on this foundation. A GitHub issue form collects VM size, operating system, owner, and how long it is needed. A workflow opens the pull request with a monthly, quarterly, and yearly cost estimate. A manager approves it, a protected environment adds a second approval, and the pipeline builds the VM.
 
-**Skills:** Terraform, Azure networking, Azure Policy, RBAC and managed identity, Azure Monitor and KQL, Azure Backup, GitHub Actions with OIDC
+The form never asks for region, subnet, or public IP. The landing zone decides those.
+
+## Skills demonstrated
+
+- **Infrastructure as Code:** Terraform modules, remote state with Entra authentication
+- **Azure networking:** hub-and-spoke, peering, NSGs, private endpoints, private DNS
+- **Governance and cost control:** Azure Policy, tagging, budget alerts
+- **Identity and access:** managed identity, RBAC, least privilege, OIDC federation
+- **Monitoring and recovery:** Log Analytics with KQL, Azure Backup, tested rebuild
+- **CI/CD:** GitHub Actions, Trivy scanning, protected branch
