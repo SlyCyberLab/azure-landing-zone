@@ -1,0 +1,52 @@
+name: VM request
+description: Request a virtual machine in the landing zone
+title: "VM request: "
+labels: ["vm-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Region, network, and public IP are set by the landing zone. You do not choose them.
+  - type: input
+    id: name
+    attributes:
+      label: VM name
+      description: Lowercase letters and numbers only, 3 to 12 characters.
+      placeholder: web01
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: VM size
+      options:
+        - Standard_F1als_v7 (1 vCPU)
+        - Standard_F2als_v7 (2 vCPU)
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Ubuntu 24.04 LTS
+    validations:
+      required: true
+  - type: dropdown
+    id: days
+    attributes:
+      label: How long do you need it?
+      options:
+        - 7 days
+        - 14 days
+        - 30 days
+        - 90 days
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: Purpose
+      description: What is this VM for?
+    validations:
+      required: true
