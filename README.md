@@ -66,11 +66,19 @@ I ran `terraform destroy` and removed all 35 resources. Then I merged a pull req
 
 This proves the infrastructure can be reproduced from code. It does not prove data recovery. The new backup vault starts empty, and old recovery points are not kept. The state storage account and the pipeline's Entra app are created by hand once, so they are not part of the 35 resources.
 
+**Destroy.** `terraform destroy` removed all 35 resources.
+
 ![Destroy complete](docs/images/12-destroy.png)
+
+**Plan on the pull request.** Azure was empty, so the pipeline planned 35 to add.
 
 ![Plan on the pull request](docs/images/13-rebuild-plan.png)
 
+**Apply on merge.** 35 added, 0 changed, 0 destroyed.
+
 ![Apply on merge](docs/images/14-rebuild-apply.png)
+
+**Resource group after the rebuild.** Everything is back in the portal.
 
 ![Resource group after the rebuild](docs/images/15-rebuild-verified.png)
 
