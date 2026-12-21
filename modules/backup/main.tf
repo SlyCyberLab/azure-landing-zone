@@ -24,8 +24,9 @@ resource "azurerm_backup_policy_vm" "daily" {
 }
 
 resource "azurerm_backup_protected_vm" "this" {
+  for_each            = var.vm_ids
   resource_group_name = var.resource_group_name
   recovery_vault_name = azurerm_recovery_services_vault.this.name
-  source_vm_id        = var.vm_id
+  source_vm_id        = each.value
   backup_policy_id    = azurerm_backup_policy_vm.daily.id
 }
