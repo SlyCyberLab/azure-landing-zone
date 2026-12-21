@@ -118,8 +118,10 @@ resource "azurerm_monitor_diagnostic_setting" "storage_blob" {
 variable "ssh_public_key" { type = string }
 
 module "compute" {
+  for_each            = local.vm_requests
   source              = "../../modules/compute"
-  name                = "app01"
+  name                = each.value.name
+  size                = each.value.size
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
   subnet_id           = module.spoke_app.subnet_id
@@ -128,9 +130,10 @@ module "compute" {
 }
 
 resource "azurerm_role_assignment" "vm_blob_reader" {
+  for_each             = module.compute
   scope                = module.storage.id
   role_definition_name = "Storage Blob Data Reader"
-  principal_id         = module.compute.principal_id
+  principal_id         = each.value.principal_id
   principal_type       = "ServicePrincipal"
 }
 
@@ -148,6 +151,28 @@ module "backup" {
   name                = "landingzone-dev"
   resource_group_name = azurerm_resource_group.main.name
   location            = azurerm_resource_group.main.location
-  vm_id               = module.compute.vm_id
+  vm_ids              = { for k, m in module.compute : k => m.vm_id }
   tags                = local.tags
+}
+
+locals {
+  vm_requests = {
+    for f in fileset("${path.module}/../../requests", "*.json") :
+    trimsuffix(f, ".json") => jsondecode(file("${path.module}/../../requests/${f}"))
+  }
+}
+
+moved {
+  from = module.compute
+  to   = module.compute["app01"]
+}
+
+moved {
+  from = azurerm_role_assignment.vm_blob_reader
+  to   = azurerm_role_assignment.vm_blob_reader["app01"]
+}
+
+moved {
+  from = module.backup.azurerm_backup_protected_vm.this
+  to   = module.backup.azurerm_backup_protected_vm.this["app01"]
 }
