@@ -72,19 +72,24 @@ jobs:
           IP=$(curl -s https://api.ipify.org)
           echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
           az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate02 --ip-address "$IP"
-          for i in $(seq 1 20); do
+          ok=0
+          for i in $(seq 1 40); do
             if az storage blob list --account-name slytfstate02 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
-              echo "state storage reachable"
-              exit 0
+              ok=$((ok + 1))
+              echo "state storage reachable ($ok of 5)"
+              if [ "$ok" -ge 5 ]; then exit 0; fi
+              sleep 5
+            else
+              ok=0
+              echo "waiting for firewall rule ($i of 40)"
+              sleep 15
             fi
-            echo "waiting for firewall rule ($i of 20)"
-            sleep 15
           done
           echo "state storage still not reachable"
           exit 1
 
       - name: Terraform init
-        run: terraform init -input=false
+        run: for i in 1 2 3; do terraform init -input=false && break; [ "$i" = 3 ] && exit 1; sleep 20; done
 
       - name: Terraform plan
         run: terraform plan -input=false
@@ -121,19 +126,24 @@ jobs:
           IP=$(curl -s https://api.ipify.org)
           echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
           az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate02 --ip-address "$IP"
-          for i in $(seq 1 20); do
+          ok=0
+          for i in $(seq 1 40); do
             if az storage blob list --account-name slytfstate02 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
-              echo "state storage reachable"
-              exit 0
+              ok=$((ok + 1))
+              echo "state storage reachable ($ok of 5)"
+              if [ "$ok" -ge 5 ]; then exit 0; fi
+              sleep 5
+            else
+              ok=0
+              echo "waiting for firewall rule ($i of 40)"
+              sleep 15
             fi
-            echo "waiting for firewall rule ($i of 20)"
-            sleep 15
           done
           echo "state storage still not reachable"
           exit 1
 
       - name: Terraform init
-        run: terraform init -input=false
+        run: for i in 1 2 3; do terraform init -input=false && break; [ "$i" = 3 ] && exit 1; sleep 20; done
 
       - name: Terraform apply
         run: terraform apply -input=false -auto-approve
