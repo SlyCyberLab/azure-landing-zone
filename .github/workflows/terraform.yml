@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths: ["environments/**", "modules/**", ".github/workflows/**"]
+    paths: ["environments/**", "modules/**", "requests/**", ".github/workflows/**"]
 
 permissions:
   id-token: write
@@ -87,11 +87,56 @@ jobs:
         run: terraform init -input=false
 
       - name: Terraform plan
-        run: terraform plan -input=false -out=tfplan
+        run: terraform plan -input=false
 
-      - name: Terraform apply (main only)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: terraform apply -input=false tfplan
+      - name: Close state firewall
+        if: always() && env.RUNNER_IP != ''
+        run: az storage account network-rule remove --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$RUNNER_IP"
+
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: terraform
+    runs-on: ubuntu-latest
+    environment: lab-apply
+    defaults:
+      run:
+        working-directory: environments/dev
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Open state firewall for this runner
+        run: |
+          IP=$(curl -s https://api.ipify.org)
+          echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
+          az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$IP"
+          for i in $(seq 1 20); do
+            if az storage blob list --account-name slytfstate01 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
+              echo "state storage reachable"
+              exit 0
+            fi
+            echo "waiting for firewall rule ($i of 20)"
+            sleep 15
+          done
+          echo "state storage still not reachable"
+          exit 1
+
+      - name: Terraform init
+        run: terraform init -input=false
+
+      - name: Terraform apply
+        run: terraform apply -input=false -auto-approve
 
       - name: Close state firewall
         if: always() && env.RUNNER_IP != ''
