@@ -1,11 +1,23 @@
 import json
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import date
 
 HOURS_MONTH = 730
+
+
+def open_url(url):
+    for attempt in range(5):
+        try:
+            return urllib.request.urlopen(url, timeout=30)
+        except urllib.error.HTTPError as e:
+            if (e.code != 429 and e.code < 500) or attempt == 4:
+                raise
+            time.sleep(10 * (attempt + 1))
 
 
 def hourly(size):
@@ -14,7 +26,7 @@ def hourly(size):
         "and armSkuName eq '" + size + "' and priceType eq 'Consumption'"
     )
     url = "https://prices.azure.com/api/retail/prices?$filter=" + urllib.parse.quote(f)
-    with urllib.request.urlopen(url, timeout=30) as r:
+    with open_url(url) as r:
         items = json.load(r)["Items"]
     for i in items:
         if "Windows" in i["productName"]:
