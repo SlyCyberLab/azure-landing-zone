@@ -1,0 +1,49 @@
+name: VM expiry
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Pretend today is this date (YYYY-MM-DD). Leave empty for the real date."
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ secrets.REQUEST_BOT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.REQUEST_BOT_TOKEN }}
+
+      - name: Find expired requests
+        env:
+          AS_OF: ${{ inputs.as_of }}
+        run: python3 .github/scripts/expire_requests.py
+
+      - name: Open removal pull requests
+        run: |
+          git config user.name "vm-request-bot"
+          git config user.email "vm-request-bot@users.noreply.github.com"
+          while read -r name; do
+            [ -z "$name" ] && continue
+            if [ -n "$(gh pr list --head "expire/$name" --state open --json number --jq '.[].number')" ]; then
+              echo "Removal already open for $name"
+              continue
+            fi
+            git checkout -q main
+            git checkout -q -b "expire/$name"
+            git rm -q "requests/$name.json"
+            git commit -q -m "Expire VM request: $name"
+            git push -q origin "expire/$name"
+            gh pr create --base main --head "expire/$name" \
+              --title "Expire VM request: $name" \
+              --body "The expiry date has passed. Merging this removes the VM and everything built for it."
+          done < expired.txt
