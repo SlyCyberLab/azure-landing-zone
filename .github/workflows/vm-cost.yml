@@ -1,0 +1,35 @@
+name: VM cost estimate
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - "requests/**"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build the estimate
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          files=$(git diff --name-only --diff-filter=AM "origin/$BASE_REF"...HEAD -- requests/)
+          python3 .github/scripts/cost_estimate.py $files > comment.md
+          cat comment.md
+
+      - name: Post the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file comment.md --edit-last --create-if-none
