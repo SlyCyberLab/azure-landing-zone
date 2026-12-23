@@ -126,7 +126,7 @@ module "compute" {
   location            = azurerm_resource_group.main.location
   subnet_id           = module.spoke_app.subnet_id
   ssh_public_key      = var.ssh_public_key
-  tags                = local.tags
+  tags                = merge(local.tags, try({ expires = each.value.expires, requested_by = each.value.owner }, {}))
 }
 
 resource "azurerm_role_assignment" "vm_blob_reader" {
