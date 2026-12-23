@@ -71,9 +71,9 @@ jobs:
         run: |
           IP=$(curl -s https://api.ipify.org)
           echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
-          az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$IP"
+          az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate02 --ip-address "$IP"
           for i in $(seq 1 20); do
-            if az storage blob list --account-name slytfstate01 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
+            if az storage blob list --account-name slytfstate02 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
               echo "state storage reachable"
               exit 0
             fi
@@ -91,7 +91,7 @@ jobs:
 
       - name: Close state firewall
         if: always() && env.RUNNER_IP != ''
-        run: az storage account network-rule remove --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$RUNNER_IP"
+        run: az storage account network-rule remove --resource-group rg-tfstate --account-name slytfstate02 --ip-address "$RUNNER_IP"
 
   apply:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -120,9 +120,9 @@ jobs:
         run: |
           IP=$(curl -s https://api.ipify.org)
           echo "RUNNER_IP=$IP" >> "$GITHUB_ENV"
-          az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$IP"
+          az storage account network-rule add --resource-group rg-tfstate --account-name slytfstate02 --ip-address "$IP"
           for i in $(seq 1 20); do
-            if az storage blob list --account-name slytfstate01 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
+            if az storage blob list --account-name slytfstate02 --container-name tfstate --auth-mode login --only-show-errors -o none 2>/dev/null; then
               echo "state storage reachable"
               exit 0
             fi
@@ -140,4 +140,4 @@ jobs:
 
       - name: Close state firewall
         if: always() && env.RUNNER_IP != ''
-        run: az storage account network-rule remove --resource-group rg-tfstate --account-name slytfstate01 --ip-address "$RUNNER_IP"
+        run: az storage account network-rule remove --resource-group rg-tfstate --account-name slytfstate02 --ip-address "$RUNNER_IP"
