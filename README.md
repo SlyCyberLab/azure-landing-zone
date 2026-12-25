@@ -164,6 +164,7 @@ Someone who needs a VM fills in a form. Nobody edits Terraform. The form does no
 - The apply job plans again before it applies. It does not reuse the reviewed plan file, because a plan file kept as an artifact in a public repo could expose values.
 - Backup restore is not tested. After the rebuild the vault starts empty, so old restore points are gone.
 - Conditional Access and PIM need paid Entra licenses, so they are out of scope.
+- `scripts/bootstrap.ps1` has not been run in a fresh tenant yet.
 
 ## Repository layout
 
@@ -174,26 +175,25 @@ Someone who needs a VM fills in a form. Nobody edits Terraform. The form does no
 .github/CODEOWNERS                      manager approval for requests/
 environments/dev/                       calls the modules
 modules/                                networking, storage, policy, monitoring, compute, backup
+scripts/bootstrap.ps1                   creates the hand-made parts in a new tenant
 requests/                               one JSON file per VM
 docs/images/                            screenshots and architecture diagram
 ```
 
 ## Run it
 
-Created by hand once, and not part of the 35 resources Terraform manages:
+Some parts are made by hand once, because Terraform cannot manage its own state or its own login. `scripts/bootstrap.ps1` creates them in a fresh tenant:
 
 - The state storage account, in a region away from GitHub's runners
 - The Entra app registration with three federated credentials: pull requests, `main`, and the `lab-apply` environment
-- The GitHub secrets, a fine-grained token for the request workflow, and the `lab-apply` environment with a required reviewer
-- A second GitHub account as code owner of `requests/`
-
-Then:
+- The GitHub secrets, the `vm-request` label, and the `lab-apply` environment with a required reviewer
+- Branch protection on `main`, and a second GitHub account as code owner of `requests/`
 
 ```powershell
-cd environments/dev
-terraform init
-terraform plan
+./scripts/bootstrap.ps1 -StateAccount <unique-name> -AlertEmail <you@example.com> -Approver <second-github-account>
 ```
+
+Three steps stay manual, and the script prints them: change the state account name in `versions.tf` and the workflow, add the `REQUEST_BOT_TOKEN` token, and accept the invitation from the second account. Then open a PR and approve the apply.
 
 ## Skills demonstrated
 
